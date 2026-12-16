@@ -3599,6 +3599,21 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
         """
         get_context().override(source, **fields)
 
+    def _add_sigma_seed(self, meta_info, obj):
+        if not isinstance(obj, GenerateReqInput) or self.config_value(
+            "dllm_algorithm"
+        ) not in ("SigmaDiffusion", "SigmaSelfSpec"):
+            return
+        params = obj.sampling_params
+        if isinstance(params, list) and len(params) == 1:
+            params = params[0]
+        if isinstance(params, dict):
+            seed = params.get("sampling_seed")
+        else:
+            seed = getattr(params, "sampling_seed", None)
+        if seed is not None:
+            meta_info["seed"] = seed
+
     def config_value(self, name: str):
         """The value in effect for one config field."""
         if name in _MANAGER_OWNED_FIELDS:
@@ -3800,6 +3815,8 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
                 "weight_version": self.config_value("weight_version"),
                 "num_retractions": request_stats.retraction_count,
             }
+
+            self._add_sigma_seed(meta_info, state.obj)
 
             if self.enable_metrics:
                 meta_info.update(_scheduler_time_stats(request_stats).to_meta_info())
@@ -4835,6 +4852,7 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
             "weight_version": self.config_value("weight_version"),
             "e2e_latency": state.time_stats.get_e2e_latency(),
         }
+        self._add_sigma_seed(meta_info, state.obj)
         is_generate = isinstance(state.obj, GenerateReqInput)
         is_stream = is_generate and state.obj.stream
         # The scheduler echoes an abort only for a request that holds no KV

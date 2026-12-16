@@ -1,0 +1,6 @@
+# Offline scoring only. Use the pinned Google Research IFEval source and NLTK assets.
+math-verify==0.9.0
+nltk==3.10.4
+langdetect==1.0.9
+absl-py==2.5.1
+immutabledict==4.3.1

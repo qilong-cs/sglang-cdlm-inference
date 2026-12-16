@@ -1,0 +1,25 @@
+{
+  "block_length": 32,
+  "final_readout": "argmax",
+  "generation_stop_policy": "normal_eos_v1",
+  "guidance_scale": 3.0,
+  "historical_config_sha256": null,
+  "max_new_tokens": {
+    "gsm8k": 1024,
+    "ifeval": 2560,
+    "math500": 4096
+  },
+  "max_total_context_tokens": 8192,
+  "model_id": "nvidia/Nemotron-Labs-Sigma-3B-instruct",
+  "model_revision": "057a0843f4979c1f8ef0182b194dd1133e85b764",
+  "name": "normal_eos_ddim32",
+  "sampler": "ddim",
+  "score_temp": 0.3,
+  "scoring_normalization_policy": "decode_skip_special_tokens_strip_v1",
+  "seed_base": 42,
+  "seed_derivation": "common_pairing_v1",
+  "self_conditioning": "enabled",
+  "source_status": "separate_optional_protocol",
+  "steps": 32,
+  "time_schedule": "log_snr"
+}

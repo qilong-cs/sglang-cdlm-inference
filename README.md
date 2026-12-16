@@ -1,120 +1,85 @@
-# SGLang: Fast inference for LLMs and multimodal models
+# Towards Super-fast Serving of Continuous Diffusion Language Models
 
-<p align="center" id="sglangtop">
-<img src="https://raw.githubusercontent.com/sgl-project/sglang/main/assets/logo.png" alt="SGLang" width="400">
-</p>
+**Bringing SIGMA to SGLang**
 
-<p align="center">
-  <a href="https://pypi.org/project/sglang/"><img src="https://img.shields.io/pypi/v/sglang?style=flat&amp;label=PyPI&amp;labelColor=555555&amp;color=orange" alt="PyPI version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-green?style=flat&amp;labelColor=555555" alt="License: Apache 2.0"></a>
-  <a href="https://pypistats.org/packages/sglang"><img src="https://img.shields.io/pypi/dm/sglang?style=flat&amp;label=Downloads&amp;labelColor=555555&amp;color=blue" alt="PyPI downloads per month"></a>
-</p>
+[Technical Blog](https://qilong-cs.github.io/sglang-cdlm-inference-blog/) · [Code](https://github.com/qilong-cs/sglang-cdlm-inference) · [Original SIGMA Paper](https://arxiv.org/abs/2610.02665)
 
-<p align="center">
-  <a href="https://docs.sglang.io/">Docs</a> |
-  <a href="https://cookbook.sglang.io/">Cookbook</a> |
-  <a href="https://www.sglang.io/">Website</a> |
-  <a href="https://lmsys.org/blog/">Blog</a> |
-  <a href="https://slack.sglang.io/">Slack</a>
-</p>
+Continuous Diffusion Language Models generate text by denoising continuous
+representations in blocks. This repository adds two native SIGMA decoding
+paths to SGLang.
 
-SGLang is an open-source inference framework for large language, vision-language, and diffusion models, optimized for agentic workloads, large-scale serving, and RL rollouts. [SGLang Diffusion](https://docs.sglang.io/docs/sglang-diffusion) is its built-in engine for image, video, audio, and action generation, included in this repository and the `sglang` Python package.
+- **Diffusion-Only Decoding** uses DDIM or DDPM, diffusion-aware KV cache
+  management, Intra-Request Optimization, and Inter-Request Optimization
+  through continuous batching. Eligible shapes use CUDA Graphs.
+- **Self-Speculative Decoding** uses diffusion drafts and autoregressive
+  verification. It retains verified-prefix KV, can fuse the bonus token
+  with the next draft, and supports batched draft and verifier CUDA Graphs.
 
-👋 Get started below, or meet the community at [SGLang Events](https://www.sglang.io/events), including meetups, developer meetings, workshops, and office hours.
+## Supported models
 
-> **[SGLang Summit 2026: Meet the builders of open AI](https://www.sglang.io/summit)**<br>
-> **Our flagship annual gathering · November 12–13 · San Francisco**
->
-> Go deep on inference, training, and AI hardware through technical talks, live demos, and hands-on workshops. Bring your deployment challenges and meet the engineers and researchers building the stack.
-
-## Get Started
-
-Pull the Docker image, which includes SGLang and its dependencies:
-
-```bash
-docker pull lmsysorg/sglang:latest
-```
-
-Alternatively, install SGLang in an activated Python environment with uv:
-
-```bash
-uv pip install --prerelease=allow sglang
-```
-
-Next, launch your model:
-
-- [Quickstart](https://docs.sglang.io/docs/get-started/quickstart): Run your first model and send a request.
-- [Cookbook](https://cookbook.sglang.io/): Choose your model and hardware to get a ready-to-run launch command.
-
-## Supported Hardware
-
-SGLang supports a wide range of GPUs, TPUs, NPUs, CPUs, and Apple Silicon platforms.
-
-| Platform | Representative hardware |
-| --- | --- |
-| [NVIDIA](https://docs.sglang.io/docs/hardware-platforms/nvidia-gpus) | B200/B300/GB200/GB300; H100/H200/H800/H20; A100; RTX 30/40/50 series, RTX 6000 Ada / PRO 6000; DGX Spark, Jetson Orin |
-| [AMD](https://docs.sglang.io/docs/hardware-platforms/amd_gpu) | Instinct MI300X, MI325X, MI350X, MI355X |
-| [Google TPU](https://docs.sglang.io/docs/hardware-platforms/tpu) | v6e, v7; [SGLang-TorchTPU](https://github.com/sgl-project/sglang-torchtpu) / [SGL-JAX](https://github.com/sgl-project/sglang-jax) |
-| Intel ([GPU](https://docs.sglang.io/docs/hardware-platforms/xpu) / [CPU](https://docs.sglang.io/docs/hardware-platforms/cpu_server)) | Arc / Arc Pro B-Series GPUs, Xeon CPUs |
-| [Apple Silicon](https://docs.sglang.io/docs/hardware-platforms/apple_metal) | Macs via Metal / MLX |
-| [Huawei Ascend](https://docs.sglang.io/docs/hardware-platforms/ascend-npus/getting-started/installation) | A2, A3, 950PR/DT NPUs |
-| [Moore Threads](https://docs.sglang.io/docs/hardware-platforms/mthreads_gpu) | MTT S5000 GPUs |
-
-Integrations in progress: AWS Trainium, [Alibaba T-Head PPU](https://github.com/sgl-project/sglang/issues/37519), [Cambricon MLU](https://github.com/sgl-project/sglang/pull/26898), Qualcomm QAIC, MetaX, Hygon HCU/DCU, Iluvatar CoreX, and more.
-
-SGLang-TorchTPU brings the SGLang serving engine to Google TPUs through PyTorch, torch_tpu, and Pallas kernels. It supports LLM and vision-language serving on TPU7x (Ironwood), including tensor and expert parallelism across hosts. SGL-JAX provides the JAX-based TPU serving path.
-
-See the [Cookbook](https://cookbook.sglang.io/) and platform guides for model compatibility and setup.
-
-## SGL Ecosystem
-
-| Area | Projects | Purpose |
+| Checkpoint | Documented decoding path | Validation |
 | --- | --- | --- |
-| Diffusion | [SGLang Diffusion](https://docs.sglang.io/docs/sglang-diffusion/installation) | Built into SGLang for image, video, audio, and action generation. |
-| Audio | [SGLang Omni](https://github.com/sgl-project/sglang-omni) | Audio model serving for text-to-speech (TTS) and automatic speech recognition (ASR). |
-| Speculative Decoding | [SpecForge](https://github.com/sgl-project/SpecForge) | Train draft models for speculative decoding and deploy them with SGLang. |
-| RL and Post-Training | [Miles](https://github.com/radixark/miles), [slime](https://github.com/THUDM/slime), [AReaL](https://github.com/inclusionAI/AReaL), [Tunix](https://github.com/google/tunix), [verl](https://github.com/volcengine/verl) | Training frameworks that integrate SGLang for rollout generation. |
-| Deployment and Orchestration | [RBG](https://github.com/sgl-project/rbg), [llm-d](https://llm-d.ai/docs/dev/operations/disaggregation/sglang), [Ray Serve](https://docs.ray.io/en/latest/serve/llm/user-guides/sglang.html), [NVIDIA Dynamo](https://docs.nvidia.com/dynamo/backends/sg-lang/reference-guide) | Deploy and scale SGLang inference services with routing, load balancing, and cluster orchestration. |
-| Education | [Mini-SGLang](https://github.com/sgl-project/mini-sglang), [zero-to-sglang](https://github.com/datawhalechina/zero-to-sglang), [DeepLearning.AI course](https://www.deeplearning.ai/short-courses/efficient-inference-with-sglang-text-and-image-generation/) | Learn inference engine design and efficient text and image generation through code and hands-on courses. |
+| Nemotron-Labs-Sigma-3B | Diffusion-Only | Native A100 smoke |
+| Nemotron-Labs-Sigma-3B-instruct | Diffusion-Only | A100 inference and performance measurements |
+| Nemotron-Labs-Sigma-distill-spec-3B | Self-Speculative | H200 performance reported in the release results |
 
-## Development and Contributing
+See the [model guide](docs/cdlm-models.md) for exact revisions and constraints.
 
-Contributions are welcome, from bug fixes and documentation to model support and performance improvements.
+## Performance highlights
 
-### Development setup
+| Decoding mode | Workload | Metric | Speedup |
+| --- | --- | --- | ---: |
+| Diffusion-Only | Synthetic | Single-request E2E latency | 4.70× |
+| Diffusion-Only | ShareGPT | Peak output throughput | 3.20× |
+| Self-Speculative | Synthetic | Output throughput | 9.33× |
+| Self-Speculative | ShareGPT | Output throughput | 9.84× |
 
-Start from the `lmsysorg/sglang:dev` Docker image, which provides development tools and most dependencies. Clone or mount your SGLang checkout inside the container, then install it in editable mode from the repository root so tests use your local Python changes:
+The Diffusion-Only results use Instruct, A100 80 GB, BF16 and DDIM-8.
+Latency compares HF-1 with Intra-only B=1 at concurrency 1. Throughput
+compares HF-8 with Combined B=8 at concurrency 32. Each cell uses three runs.
 
-```bash
-pip install -e "python"
+The Self-Speculative figures use the distilled checkpoint, H200, BF16 and
+client concurrency 32, with HF batch size 1 and SGLang maximum batch size 4.
+The supplied protocol specifies 64 timed requests per workload and backend
+and seed 17. The two studies use different models, hardware and baselines.
+See the [benchmark guide](scripts/cdlm/README.md) for methodology, figures,
+reproduction commands and available evidence.
+
+## Getting started
+
+1. Install the prebuilt wheel from [GitHub Releases](https://github.com/qilong-cs/sglang-cdlm-inference/releases) and verify a native request.
+   [Installation guide](docs/cdlm-installation.md)
+2. Run Base text completion, then switch to Instruct chat.
+   [Diffusion-Only Quick Start](docs/cdlm-models.md#diffusion-only-decoding)
+3. Serve the distilled checkpoint with Self-Speculative Decoding.
+   [Self-Speculative Quick Start](docs/cdlm-models.md#self-speculative-decoding)
+4. Reproduce the measurements or verify changes from source.
+   [Benchmarks](scripts/cdlm/README.md) · [Developer testing](docs/cdlm-testing.md)
+
+## Documentation
+
+| Topic | Guide |
+| --- | --- |
+| Installation and setup | [Installation](docs/cdlm-installation.md) |
+| Models and both decoding modes | [Model and inference guide](docs/cdlm-models.md) |
+| Benchmarks and figures | [Benchmark reproduction](scripts/cdlm/README.md) |
+| Generation quality | [Standalone evaluation](scripts/cdlm/README.md#standalone-evaluation) |
+| Generation demo | [Trace reproduction](scripts/cdlm/demo/README.md) |
+| Testing and troubleshooting | [Testing guide](docs/cdlm-testing.md) |
+
+## Citation
+
+```bibtex
+@misc{dive_sigma_sglang_2026,
+  title  = {{Towards Super-fast Serving of Continuous Diffusion Language Models}},
+  author = {Wang, Qilong and Parashar, Shubham and Yu, Wendi and Chagi, Atharv and Kalathil, Dileep and Ji, Shuiwang},
+  year   = {2026},
+  url    = {https://qilong-cs.github.io/sglang-cdlm-inference-blog/}
+}
 ```
 
-In an activated virtual environment, you can use `uv pip install --prerelease=allow -e "python"` instead. See the [development guide](https://docs.sglang.io/docs/developer_guide/development_guide_using_docker) for container setup and testing.
+## License
 
-### Contribute
-
-1. Fork the repository and create a branch for your changes. For larger changes, discuss your proposal in a [GitHub issue](https://github.com/sgl-project/sglang/issues) or on [Slack](https://slack.sglang.io/).
-2. Make your changes, run the relevant tests, and add regression coverage for fixes or new behavior. Run `pre-commit run --all-files` before submitting.
-3. Open a pull request describing the change and how you tested it. Include benchmarks or accuracy evaluations when relevant.
-
-See the [contributor guide](https://docs.sglang.io/docs/developer_guide/contribution_guide) for formatting, testing, and pull request instructions. Documentation contributors can start with the [docs guide](docs/README.md).
-
-## Community and Sponsorship
-
-SGLang is hosted by [LMSYS](https://lmsys.org/about/), a non-profit open-source organization.
-
-- **Community discussions:** Join [Slack](https://slack.sglang.io/) for technical questions and development discussions.
-- **Events:** Find meetups, workshops, and office hours on [SGLang Events](https://www.sglang.io/events).
-- **Updates:** Follow [X](https://x.com/lmsysorg) and [LinkedIn](https://www.linkedin.com/company/sgl-project/) for project updates, and the [LMSYS Blog](https://lmsys.org/blog/) for release announcements and technical articles.
-- **Project resources:** Explore the [documentation](https://docs.sglang.io/), [Cookbook](https://cookbook.sglang.io/), [roadmap](https://roadmap.sglang.io/), [release notes](https://github.com/sgl-project/sglang/releases), [issue tracker](https://github.com/sgl-project/sglang/issues), and [contributor guide](https://docs.sglang.io/docs/developer_guide/contribution_guide).
-- **Contact Us:** For enterprise adoption and deployment, technical consulting, sponsorship, or partnership inquiries, please contact [sglang@lmsys.org](mailto:sglang@lmsys.org).
-- **Contributor sponsorship:** Long-term active SGLang contributors are eligible for coding agent sponsorship, including Cursor, Claude Code, or OpenAI Codex. To apply, email [sglang@lmsys.org](mailto:sglang@lmsys.org) with links to your key commits or pull requests.
-
-## Trusted by Industry and Research
-
-SGLang serves production workloads across AI labs, cloud platforms, enterprises, and universities.
-
-<img src="assets/adoption.png" alt="Organizations adopting SGLang" width="800">
-
-## Acknowledgment
-We learned the design and reused code from the following projects: [Guidance](https://github.com/guidance-ai/guidance), [vLLM](https://github.com/vllm-project/vllm), [LightLLM](https://github.com/ModelTC/lightllm), [FlashInfer](https://github.com/flashinfer-ai/flashinfer), [Outlines](https://github.com/outlines-dev/outlines), and [LMQL](https://github.com/eth-sri/lmql).
+This project builds on [SGLang](https://github.com/sgl-project/sglang) and
+retains its [Apache 2.0 license](LICENSE) and notices. NVIDIA checkpoints,
+datasets and third-party assets are subject to their respective terms.
